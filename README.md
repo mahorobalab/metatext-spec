@@ -4,7 +4,7 @@
 
 **MetaText** is an open JSONC sidecar metadata specification (`.metatext.jsonc`) for plain-text tabular and log files (`CSV`, `TSV`, `Log`, `JSONL`, and plain text).
 
-It lets editors, viewers, and CLI/IDE tools persist layout, parsing rules, filter presets, row bookmarks/markers, conditional highlights, and cell styling next to the data file (`<filename>.metatext.jsonc`) without modifying the raw data.
+It lets editors, viewers, and CLI/IDE tools persist layout, parsing rules, filter presets, row bookmarks/markers, cell comments, conditional highlights, and cell styling next to the data file (`<filename>.metatext.jsonc`) without modifying the raw data.
 
 ## Schema & Examples
 

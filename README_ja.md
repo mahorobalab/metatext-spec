@@ -2,7 +2,7 @@
 
 [English (README.md)](./README.md) | [詳細仕様 (SPEC.md)](./SPEC.md) | [Web ページ](https://mahorobalab.github.io/metatext-spec/)
 
-**MetaText** は、`CSV`・`TSV`・`Log`・`JSONL` などのプレーンテキストファイルに対して、データ本体を変更せずに見た目・パース設定・フィルタプリセット・行マーカー・条件付きハイライトなどを外付けで保存するためのオープンな JSONC サイドカー仕様（`<filename>.metatext.jsonc`）です。
+**MetaText** は、`CSV`・`TSV`・`Log`・`JSONL` などのプレーンテキストファイルに対して、データ本体を変更せずに見た目・パース設定・フィルタプリセット・行マーカー・セルコメント・条件付きハイライトなどを外付けで保存するためのオープンな JSONC サイドカー仕様（`<filename>.metatext.jsonc`）です。
 
 ## スキーマ・サンプル
 

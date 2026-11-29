@@ -61,6 +61,7 @@ JSON Schema (draft-07): [`schemas/v1/metatext.schema.json`](schemas/v1/metatext.
 | `ranges` | `RangeStyleRule[]` | Rectangular `<startRow>:<startCol>..<endRow>:<endCol>` style ranges |
 | `rows` | `Record<string, RowConfig>` | Per-row overrides keyed by 0-based raw data row index |
 | `cells` | `Record<string, StyleRef>` | Per-cell overrides keyed by `<rowIndex>:<colKey>` |
+| `comments` | `Record<string, CellComment>` | Per-cell comments keyed by `<rowIndex>:<colKey>` (plain string or `{ text, updatedAt }`) |
 | `extensions` | `object` | Namespaced tool-specific extensions |
 | `x-*` | `any` | Vendor-prefixed root extension fields |
 
@@ -112,6 +113,17 @@ Resolved from lowest to highest precedence:
 4. `ranges[]` (evaluated in order)
 5. `rows[rowIndex].style`
 6. `cells["<rowIndex>:<colKey>"]`
+
+### 4.5 Cell Comments (`comments`)
+
+Per-cell comments are stored at the top level under `comments`, keyed by `"<rowIndex>:<colKey>"` (using the same 0-based raw data row index and column key convention as `cells`):
+
+- **Plain string shorthand**: `"2:status": "Waiting on upstream deploy"`
+- **Structured object (`CellCommentObject`)**:
+  - `text` (`string`, required): Comment body text (may contain newlines; editors may render lightweight Markdown inline emphasis such as `**bold**` and `*italic*`).
+  - `updatedAt` (`string`, optional, ISO-8601 `date-time`): Timestamp of the last edit.
+
+Editors that insert, delete, duplicate, or shift rows/columns **SHOULD** remap `comments` keys accordingly, matching the remapping rules of `cells`.
 
 ---
 
