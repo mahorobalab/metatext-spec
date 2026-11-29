@@ -3,232 +3,919 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MetaText Specification (.metatext.jsonc) v1</title>
+    <title>MetaText Specification — .metatext.jsonc &amp; .metatext.zip</title>
     <meta
       name="description"
-      content="Open JSONC sidecar metadata specification (.metatext.jsonc) for CSV, TSV, JSONL, and Log files."
+      content="Open, comment-preserving JSONC sidecar metadata specification (.metatext.jsonc) and portable bundle format (.metatext.zip) for CSV, TSV, JSONL, and Log files."
     />
     <style>
       :root {
-        --bg: #0b1020;
-        --panel: #121a2f;
-        --panel-border: #23304f;
-        --text: #e6edf7;
-        --muted: #98a6c3;
-        --accent: #38bdf8;
-        --accent-soft: rgba(56, 189, 248, 0.14);
-        --code-bg: #080d1a;
-        --ok: #34d399;
+        --bg: #ffffff;
+        --bg-subtle: #fafafa;
+        --surface: #ffffff;
+        --surface-2: #f4f4f5;
+        --text: #09090b;
+        --text-secondary: #52525b;
+        --text-muted: #71717a;
+        --border: #e4e4e7;
+        --border-strong: #d4d4d8;
+        --primary: #09090b;
+        --primary-fg: #fafafa;
+        --primary-hover: #27272a;
+        --grid-line: rgba(9, 9, 11, 0.045);
+        --code-bg: #f4f4f5;
+        --window-bg: #ffffff;
+        --window-chrome: #f4f4f5;
+        --shadow-window: 0 20px 52px -18px rgba(9, 9, 11, 0.14), 0 2px 8px -2px rgba(9, 9, 11, 0.05);
+        --syn-key: #0f766e;
+        --syn-str: #b45309;
+        --syn-num: #1d4ed8;
+        --syn-com: #71717a;
+        --status-dot: #10b981;
       }
-      @media (prefers-color-scheme: light) {
-        :root {
-          --bg: #f8fafc;
-          --panel: #ffffff;
-          --panel-border: #e2e8f0;
-          --text: #0f172a;
-          --muted: #475569;
-          --accent: #0284c7;
-          --accent-soft: rgba(2, 132, 199, 0.1);
-          --code-bg: #f1f5f9;
-          --ok: #059669;
-        }
+
+      [data-theme='dark'] {
+        --bg: #09090b;
+        --bg-subtle: #0e0e11;
+        --surface: #0f0f12;
+        --surface-2: #18181b;
+        --text: #fafafa;
+        --text-secondary: #a1a1aa;
+        --text-muted: #71717a;
+        --border: #27272a;
+        --border-strong: #3f3f46;
+        --primary: #fafafa;
+        --primary-fg: #09090b;
+        --primary-hover: #e4e4e7;
+        --grid-line: rgba(255, 255, 255, 0.04);
+        --code-bg: #18181b;
+        --window-bg: #0c0c0f;
+        --window-chrome: #141418;
+        --shadow-window: 0 28px 70px -20px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+        --syn-key: #5eead4;
+        --syn-str: #fcd34d;
+        --syn-num: #93c5fd;
+        --syn-com: #71717a;
+        --status-dot: #34d399;
       }
-      * { box-sizing: border-box; }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
       body {
         margin: 0;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", Roboto, sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Kaku Gothic ProN',
+          'Yu Gothic UI', Meiryo, sans-serif;
         background: var(--bg);
         color: var(--text);
-        line-height: 1.65;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
       }
-      .wrap {
-        max-width: 920px;
+
+      a {
+        color: inherit;
+      }
+
+      code,
+      pre,
+      .mono {
+        font-family: ui-monospace, 'Cascadia Code', 'JetBrains Mono', SFMono-Regular, Menlo,
+          Consolas, monospace;
+      }
+
+      .container {
+        max-width: 1040px;
         margin: 0 auto;
-        padding: 40px 20px 72px;
+        padding: 0 24px;
       }
+
+      /* Header */
       header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: color-mix(in srgb, var(--bg) 82%, transparent);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .nav {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 28px;
+        gap: 16px;
+        height: 56px;
       }
+
       .brand {
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 10px;
-      }
-      .badge {
-        display: inline-block;
-        font-size: 12px;
+        gap: 9px;
+        text-decoration: none;
         font-weight: 600;
-        padding: 2px 9px;
+        font-size: 14.5px;
+        letter-spacing: -0.015em;
+      }
+
+      .brand-mark {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: var(--primary);
+        color: var(--primary-fg);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+
+      .brand-tag {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text-muted);
+        padding: 1px 6px;
+        border: 1px solid var(--border);
         border-radius: 999px;
-        background: var(--accent-soft);
-        color: var(--accent);
-        border: 1px solid var(--panel-border);
       }
-      h1 {
-        margin: 0;
-        font-size: 28px;
-        letter-spacing: -0.02em;
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        font-size: 13px;
+        font-weight: 500;
       }
-      h2 {
-        margin: 32px 0 12px;
-        font-size: 19px;
-        letter-spacing: -0.01em;
+
+      .nav-links a {
+        text-decoration: none;
+        color: var(--text-secondary);
+        transition: color 120ms ease;
       }
-      p { margin: 0 0 14px; color: var(--muted); }
-      .lang-switch {
-        display: inline-flex;
+
+      .nav-links a:hover {
+        color: var(--text);
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
         gap: 6px;
       }
+
+      /* Buttons */
       .btn {
-        appearance: none;
-        border: 1px solid var(--panel-border);
-        background: var(--panel);
-        color: var(--text);
-        padding: 6px 12px;
-        border-radius: 8px;
-        font-size: 13px;
-        cursor: pointer;
-        text-decoration: none;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 6px;
-      }
-      .btn:hover { border-color: var(--accent); color: var(--accent); }
-      .btn.active {
-        background: var(--accent-soft);
-        border-color: var(--accent);
-        color: var(--accent);
-        font-weight: 600;
-      }
-      .card {
-        background: var(--panel);
-        border: 1px solid var(--panel-border);
-        border-radius: 12px;
-        padding: 18px 20px;
-        margin-bottom: 18px;
-      }
-      .url-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        align-items: center;
-        background: var(--code-bg);
-        border: 1px solid var(--panel-border);
-        border-radius: 8px;
-        padding: 10px 12px;
-        margin-top: 8px;
-      }
-      .url-row code {
-        flex: 1;
-        min-width: 240px;
-        word-break: break-all;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 13px;
-        color: var(--accent);
-      }
-      pre {
-        margin: 10px 0 0;
-        background: var(--code-bg);
-        border: 1px solid var(--panel-border);
-        border-radius: 8px;
-        padding: 14px 16px;
-        overflow-x: auto;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 13px;
-        line-height: 1.55;
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 12px;
-      }
-      .item {
-        background: var(--panel);
-        border: 1px solid var(--panel-border);
-        border-radius: 10px;
-        padding: 14px 16px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 7px;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
         text-decoration: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
         color: var(--text);
-        display: block;
+        cursor: pointer;
+        transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+        white-space: nowrap;
       }
-      .item:hover { border-color: var(--accent); }
-      .item strong { display: block; font-size: 14px; margin-bottom: 4px; }
-      .item span { font-size: 13px; color: var(--muted); }
-      footer {
-        margin-top: 40px;
-        padding-top: 18px;
-        border-top: 1px solid var(--panel-border);
+
+      .btn:hover {
+        background: var(--surface-2);
+        border-color: var(--border-strong);
+      }
+
+      .btn-ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--text-secondary);
+      }
+
+      .btn-ghost:hover {
+        color: var(--text);
+        background: var(--surface-2);
+        border-color: transparent;
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-fg);
+      }
+
+      .btn-primary:hover {
+        background: var(--primary-hover);
+        border-color: var(--primary-hover);
+        color: var(--primary-fg);
+      }
+
+      .btn-lg {
+        height: 36px;
+        padding: 0 15px;
         font-size: 13px;
-        color: var(--muted);
+        font-weight: 600;
+        border-radius: 7px;
+      }
+
+      .btn-sm {
+        height: 27px;
+        padding: 0 9px;
+        font-size: 11.5px;
+        border-radius: 6px;
+      }
+
+      .icon-btn {
+        width: 32px;
+        padding: 0;
+      }
+
+      /* Hero */
+      .hero-wrap {
+        position: relative;
+        border-bottom: 1px solid var(--border);
+        background-image:
+          linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+        background-size: 36px 36px;
+        background-position: top center;
+      }
+
+      .hero-wrap::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse 80% 55% at 50% 0%,
+          transparent 0%,
+          var(--bg) 88%
+        );
+      }
+
+      .hero {
+        position: relative;
+        z-index: 1;
+        padding: 36px 0 40px;
+      }
+
+      .hero-top {
+        max-width: 720px;
+        margin: 0 auto 24px;
+        text-align: center;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text-secondary);
+        font-size: 11.5px;
+        font-weight: 500;
+        margin-bottom: 14px;
+      }
+
+      .eyebrow-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--status-dot);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-dot) 22%, transparent);
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(23px, 3.1vw, 35px);
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.03em;
+      }
+
+      .hero-sub-line {
+        color: var(--text-secondary);
+      }
+
+      .hero-desc {
+        margin: 0 auto 20px;
+        max-width: 620px;
+        font-size: 14px;
+        line-height: 1.62;
+        color: var(--text-secondary);
+      }
+
+      .inline-code {
+        font-size: 0.88em;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+
+      .cta-group {
         display: flex;
         flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      /* Canonical Schema URL Panel */
+      .schema-panel {
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--window-bg);
+        box-shadow: var(--shadow-window);
+        overflow: hidden;
+      }
+
+      .schema-row {
+        display: flex;
+        align-items: center;
         justify-content: space-between;
         gap: 12px;
+        padding: 11px 16px;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
       }
-      footer a { color: var(--accent); text-decoration: none; }
-      footer a:hover { text-decoration: underline; }
-      [data-lang="ja"] { display: none; }
-      body.ja [data-lang="en"] { display: none; }
-      body.ja [data-lang="ja"] { display: initial; }
-      body.ja div[data-lang="ja"],
-      body.ja p[data-lang="ja"] { display: block; }
+
+      .schema-row:last-child {
+        border-bottom: none;
+      }
+
+      .schema-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex: 1 1 320px;
+      }
+
+      .schema-tag {
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .schema-url {
+        font-size: 12px;
+        color: var(--text-secondary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+
+      .schema-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      /* Sections */
+      .section {
+        padding: 46px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .section-header {
+        margin-bottom: 20px;
+      }
+
+      .section-kicker {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+        margin-bottom: 5px;
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: clamp(19px, 2.4vw, 24px);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        line-height: 1.22;
+      }
+
+      .section-sub {
+        margin: 6px 0 0;
+        font-size: 13.5px;
+        color: var(--text-secondary);
+        max-width: 640px;
+      }
+
+      /* Code Window */
+      .code-window {
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--window-bg);
+        overflow: hidden;
+      }
+
+      .code-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 6px 10px;
+        background: var(--window-chrome);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .code-tabs {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+
+      .code-tab {
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 11.5px;
+        font-weight: 500;
+        padding: 4px 9px;
+        border-radius: 5px;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+      }
+
+      .code-tab:hover {
+        color: var(--text);
+      }
+
+      .code-tab.active {
+        background: var(--surface);
+        color: var(--text);
+        border-color: var(--border);
+        font-weight: 600;
+      }
+
+      .code-body {
+        margin: 0;
+        padding: 14px 16px;
+        font-size: 12px;
+        line-height: 1.6;
+        overflow-x: auto;
+        background: var(--bg-subtle);
+        color: var(--text);
+      }
+
+      .syn-k {
+        color: var(--syn-key);
+      }
+      .syn-s {
+        color: var(--syn-str);
+      }
+      .syn-n {
+        color: var(--syn-num);
+      }
+      .syn-c {
+        color: var(--syn-com);
+      }
+
+      /* Resource & Example Grids */
+      .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 11px;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px;
+      }
+
+      .link-card {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 16px 18px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        text-decoration: none;
+        transition: border-color 130ms ease, background-color 130ms ease;
+      }
+
+      .link-card:hover {
+        border-color: var(--border-strong);
+        background: var(--bg-subtle);
+      }
+
+      .link-card-kicker {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .link-card strong {
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--text);
+      }
+
+      .link-card span {
+        font-size: 12.5px;
+        color: var(--text-secondary);
+        line-height: 1.5;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .link-card .file-name {
+        margin-top: auto;
+        padding-top: 4px;
+        font-size: 11px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Footer */
+      footer {
+        padding: 28px 0 36px;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .footer-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      .footer-links a {
+        text-decoration: none;
+        transition: color 120ms ease;
+      }
+
+      .footer-links a:hover {
+        color: var(--text);
+      }
+
+      /* Responsive */
+      @media (max-width: 900px) {
+        .grid-4 {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 640px) {
+        .container {
+          padding: 0 14px;
+        }
+        .nav {
+          height: 52px;
+          gap: 8px;
+        }
+        .nav-links,
+        .brand-tag {
+          display: none;
+        }
+        .nav-actions .btn {
+          height: 30px;
+          padding: 0 9px;
+          font-size: 12px;
+        }
+        .nav-actions .icon-btn {
+          width: 30px;
+          padding: 0;
+        }
+        .hero {
+          padding: 26px 0 30px;
+        }
+        .hero-top {
+          margin-bottom: 18px;
+        }
+        .eyebrow {
+          font-size: 10.5px;
+        }
+        .cta-group {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .cta-group .btn-lg {
+          width: 100%;
+          padding: 0 10px;
+          font-size: 12.5px;
+        }
+        .schema-row {
+          padding: 10px 12px;
+          gap: 8px;
+        }
+        .schema-meta {
+          flex-basis: 100%;
+        }
+        .schema-url {
+          white-space: normal;
+          word-break: break-all;
+          font-size: 11px;
+        }
+        .section {
+          padding: 36px 0;
+        }
+        .grid-4,
+        .grid-2 {
+          grid-template-columns: 1fr;
+        }
+      }
     </style>
   </head>
   <body>
-    <main class="wrap">
-      <header>
-        <div class="brand">
-          <h1>MetaText Spec</h1>
-          <span class="badge">v1 · .metatext.jsonc</span>
-        </div>
-        <div class="lang-switch" role="group" aria-label="Language">
-          <button id="btn-en" class="btn active" type="button">English</button>
-          <button id="btn-ja" class="btn" type="button">日本語</button>
-        </div>
-      </header>
+    <header>
+      <div class="container nav">
+        <a class="brand" href="./">
+          <span class="brand-mark mono">MT</span>
+          <span>MetaText Spec</span>
+          <span class="brand-tag mono">v1.0</span>
+        </a>
 
-      <p data-lang="en">
-        An open, human-readable JSONC sidecar metadata format (<code>&lt;file&gt;.metatext.jsonc</code>)
-        for CSV, TSV, JSONL, and Log files. Persist column layouts, parsing rules, filter presets,
-        row bookmarks, and conditional highlights without ever touching raw data files.
-      </p>
-      <p data-lang="ja">
-        CSV・TSV・JSONL・Log などのプレーンテキストに対して、元ファイルを一切汚さずに
-        列幅・パース設定・フィルタプリセット・行マーカー・条件付き書式・セル装飾を外付け保存する
-        オープンな JSONC サイドカー仕様（<code>&lt;file&gt;.metatext.jsonc</code>）です。
-      </p>
+        <nav class="nav-links">
+          <a href="#schemas" data-i18n="navSchemas">Schemas</a>
+          <a href="#quickstart" data-i18n="navQuickstart">Quick Start</a>
+          <a href="#resources" data-i18n="navResources">Resources</a>
+          <a href="#examples" data-i18n="navExamples">Examples</a>
+          <a
+            href="https://mahorobalab.github.io/metatext-editor/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            MetaText Editor ↗
+          </a>
+        </nav>
 
-      <section class="card">
-        <strong>
-          <span data-lang="en">Canonical JSON Schema URL (v1)</span>
-          <span data-lang="ja">公式 JSON Schema URL（v1）</span>
-        </strong>
-        <div class="url-row">
-          <code id="schema-url">https://mahorobalab.github.io/metatext-spec/schemas/v1/metatext.schema.json</code>
-          <button id="copy-url" class="btn" type="button">Copy URL</button>
-          <a class="btn" href="./schemas/v1/metatext.schema.json">Open JSON</a>
+        <div class="nav-actions">
+          <button
+            id="themeToggle"
+            type="button"
+            class="btn btn-ghost icon-btn"
+            aria-label="Toggle theme"
+            title="Toggle light / dark theme"
+          >
+            ☾
+          </button>
+          <button id="langToggle" type="button" class="btn btn-ghost">日本語</button>
+          <a
+            class="btn btn-primary"
+            href="https://github.com/mahorobalab/metatext-spec"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="hero-wrap">
+      <section id="schemas" class="container hero">
+        <div class="hero-top">
+          <div class="eyebrow mono">
+            <span class="eyebrow-dot"></span>
+            <span data-i18n="heroPill">Open Specification · MIT License · .metatext.jsonc + .metatext.zip</span>
+          </div>
+          <h1 data-i18n="heroTitle">
+            Sidecar metadata for plain text.<br /><span class="hero-sub-line">Open &amp; JSON Schema validated.</span>
+          </h1>
+          <p class="hero-desc" data-i18n="heroDesc">
+            Persist regex filter presets, color-coded row markers &amp; jump targets, column widths,
+            parsing rules, and 5-layer styles in an adjacent
+            <code class="inline-code">&lt;file&gt;.metatext.jsonc</code> file — or share everything
+            in a self-contained <code class="inline-code">.metatext.zip</code> bundle without ever
+            touching raw CSV, TSV, JSONL, or log data.
+          </p>
+          <div class="cta-group">
+            <a class="btn btn-primary btn-lg" href="./SPEC.md" data-i18n="ctaSpec">
+              Read SPEC.md →
+            </a>
+            <a class="btn btn-lg" href="./schemas/v1/metatext.schema.json">
+              JSON Schema (v1)
+            </a>
+            <a class="btn btn-lg" href="./schemas/v0.1/metatext-bundle.schema.json">
+              Bundle Schema (v0.1)
+            </a>
+            <a
+              class="btn btn-lg"
+              href="https://mahorobalab.github.io/metatext-editor/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              MetaText Editor
+            </a>
+          </div>
+        </div>
+
+        <div class="schema-panel">
+          <div class="schema-row">
+            <div class="schema-meta">
+              <span class="schema-tag mono">Sidecar v1</span>
+              <code id="url-sidecar" class="schema-url mono">https://mahorobalab.github.io/metatext-spec/schemas/v1/metatext.schema.json</code>
+            </div>
+            <div class="schema-actions">
+              <button type="button" class="btn btn-sm" data-copy-target="url-sidecar" data-i18n="copyUrl">
+                Copy URL
+              </button>
+              <a class="btn btn-sm" href="./schemas/v1/metatext.schema.json" data-i18n="openJson">
+                Open JSON
+              </a>
+            </div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-meta">
+              <span class="schema-tag mono">Bundle v0.1</span>
+              <code id="url-bundle" class="schema-url mono">https://mahorobalab.github.io/metatext-spec/schemas/v0.1/metatext-bundle.schema.json</code>
+            </div>
+            <div class="schema-actions">
+              <button type="button" class="btn btn-sm" data-copy-target="url-bundle" data-i18n="copyUrl">
+                Copy URL
+              </button>
+              <a class="btn btn-sm" href="./schemas/v0.1/metatext-bundle.schema.json" data-i18n="openJson">
+                Open JSON
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <main>
+      <section id="quickstart" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-kicker mono">Quick Start</div>
+            <h2 class="section-title" data-i18n="qsTitle">Drop a sidecar file next to your data.</h2>
+            <p class="section-sub" data-i18n="qsSub">
+              Adding <code class="inline-code">$schema</code> enables autocompletion, hover docs, and
+              validation in VS Code and any JSON Schema-aware editor.
+            </p>
+          </div>
+
+          <div class="code-window">
+            <div class="code-bar">
+              <div class="code-tabs" role="tablist">
+                <button type="button" class="code-tab active mono" data-code-tab="sidecar">
+                  data.csv.metatext.jsonc
+                </button>
+                <button type="button" class="code-tab mono" data-code-tab="manifest">
+                  manifest.json (.metatext.zip)
+                </button>
+                <button type="button" class="code-tab mono" data-code-tab="cascade">
+                  5-Layer Style Cascade
+                </button>
+              </div>
+              <button id="copySnippet" type="button" class="btn btn-sm" data-i18n="copy">
+                Copy
+              </button>
+            </div>
+            <pre id="codeBody" class="code-body mono"></pre>
+          </div>
         </div>
       </section>
 
-      <h2>
-        <span data-lang="en">Quick Start</span>
-        <span data-lang="ja">クイックスタート</span>
-      </h2>
-      <div class="card">
-        <p data-lang="en">
-          Place <code>data.csv.metatext.jsonc</code> next to <code>data.csv</code>. Adding
-          <code>$schema</code> enables completion, hover docs, and validation in VS Code and other editors.
-        </p>
-        <p data-lang="ja">
-          <code>data.csv</code> の隣に <code>data.csv.metatext.jsonc</code> を配置します。先頭に
-          <code>$schema</code> を入れることで、VS Code などのエディタで入力補完・ホバー説明・バリデーションが効きます。
-        </p>
-        <pre><code id="snippet">{
+      <section id="resources" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-kicker mono">Specification &amp; Resources</div>
+            <h2 class="section-title" data-i18n="resTitle">Schemas, normative docs, and reference app.</h2>
+          </div>
+
+          <div class="grid-4">
+            <a class="link-card" href="./schemas/v1/metatext.schema.json">
+              <span class="link-card-kicker mono">DRAFT-07 · V1</span>
+              <strong>metatext.schema.json</strong>
+              <span data-i18n="res1Desc">Canonical JSON Schema for CSV, TSV, JSONL, and Log sidecars.</span>
+            </a>
+            <a class="link-card" href="./schemas/v0.1/metatext-bundle.schema.json">
+              <span class="link-card-kicker mono">DRAFT-07 · V0.1</span>
+              <strong>metatext-bundle.schema.json</strong>
+              <span data-i18n="res2Desc">Manifest schema for portable .metatext.zip archives.</span>
+            </a>
+            <a class="link-card" href="./SPEC.md">
+              <span class="link-card-kicker mono">NORMATIVE SPEC</span>
+              <strong>SPEC.md</strong>
+              <span data-i18n="res3Desc">Full format specification, style cascade, and bundle layout.</span>
+            </a>
+            <a
+              class="link-card"
+              href="https://mahorobalab.github.io/metatext-editor/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="link-card-kicker mono">REFERENCE APP</span>
+              <strong>MetaText Editor ↗</strong>
+              <span data-i18n="res4Desc">Reference implementation for Desktop, VS Code, and Web.</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="examples" class="section" style="border-bottom: none">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-kicker mono">Examples</div>
+            <h2 class="section-title" data-i18n="exTitle">Format-specific sidecar samples.</h2>
+            <p class="section-sub" data-i18n="exSub">
+              Real <code class="inline-code">.metatext.jsonc</code> files demonstrating layout,
+              parsing, sorting, and markers across supported formats.
+            </p>
+          </div>
+
+          <div class="grid-4">
+            <a class="link-card" href="./examples/spec_setting.csv.metatext.jsonc">
+              <span class="link-card-kicker mono">CSV</span>
+              <strong data-i18n="ex1Title">CSV (Headerless)</strong>
+              <span class="file-name mono">spec_setting.csv.metatext.jsonc</span>
+            </a>
+            <a class="link-card" href="./examples/metrics.tsv.metatext.jsonc">
+              <span class="link-card-kicker mono">TSV</span>
+              <strong data-i18n="ex2Title">TSV + View Sort</strong>
+              <span class="file-name mono">metrics.tsv.metatext.jsonc</span>
+            </a>
+            <a class="link-card" href="./examples/events.jsonl.metatext.jsonc">
+              <span class="link-card-kicker mono">JSONL / NDJSON</span>
+              <strong data-i18n="ex3Title">JSONL Flattening</strong>
+              <span class="file-name mono">events.jsonl.metatext.jsonc</span>
+            </a>
+            <a class="link-card" href="./examples/app.log.metatext.jsonc">
+              <span class="link-card-kicker mono">LOG</span>
+              <strong data-i18n="ex4Title">Log Parser + Markers</strong>
+              <span class="file-name mono">app.log.metatext.jsonc</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <span>© 2026 MahorobaLab · MIT License</span>
+        <div class="footer-links">
+          <a href="./README.md">README (EN)</a>
+          <a href="./README_ja.md">README (JA)</a>
+          <a href="./schemas/v0.1/metatext.schema.json">Legacy v0.1</a>
+          <a
+            href="https://mahorobalab.github.io/metatext-editor/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            MetaText Editor
+          </a>
+          <a
+            href="https://github.com/mahorobalab/metatext-spec"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      const snippets = {
+        sidecar: {
+          raw: `// data.csv.metatext.jsonc — comments are preserved on GUI edits
+{
   "$schema": "https://mahorobalab.github.io/metatext-spec/schemas/v1/metatext.schema.json",
   "version": "1.0",
   "format": "csv",
@@ -238,90 +925,221 @@
   },
   "columns": {
     "amount": { "align": "right", "numberFormat": "#,##0" }
+  },
+  "rules": [
+    { "when": { "column": "status", "equals": "blocked" }, "style": { "backgroundColor": "rgba(244,63,94,0.16)" } }
+  ]
+}`,
+          html: `<span class="syn-c">// data.csv.metatext.jsonc — comments are preserved on GUI edits</span>
+{
+  <span class="syn-k">"$schema"</span>: <span class="syn-s">"https://mahorobalab.github.io/metatext-spec/schemas/v1/metatext.schema.json"</span>,
+  <span class="syn-k">"version"</span>: <span class="syn-s">"1.0"</span>,
+  <span class="syn-k">"format"</span>: <span class="syn-s">"csv"</span>,
+  <span class="syn-k">"table"</span>: {
+    <span class="syn-k">"freezeColumns"</span>: <span class="syn-n">1</span>,
+    <span class="syn-k">"defaultRowHeight"</span>: <span class="syn-n">28</span>
+  },
+  <span class="syn-k">"columns"</span>: {
+    <span class="syn-k">"amount"</span>: { <span class="syn-k">"align"</span>: <span class="syn-s">"right"</span>, <span class="syn-k">"numberFormat"</span>: <span class="syn-s">"#,##0"</span> }
+  },
+  <span class="syn-k">"rules"</span>: [
+    { <span class="syn-k">"when"</span>: { <span class="syn-k">"column"</span>: <span class="syn-s">"status"</span>, <span class="syn-k">"equals"</span>: <span class="syn-s">"blocked"</span> }, <span class="syn-k">"style"</span>: { <span class="syn-k">"backgroundColor"</span>: <span class="syn-s">"rgba(244,63,94,0.16)"</span> } }
+  ]
+}`,
+        },
+        manifest: {
+          raw: `{
+  "$schema": "https://mahorobalab.github.io/metatext-spec/schemas/v0.1/metatext-bundle.schema.json",
+  "bundleVersion": "0.1",
+  "createdBy": "MetaText Editor 1.0.0",
+  "entry": {
+    "data": "data/orders.csv",
+    "meta": "data/orders.csv.metatext.jsonc",
+    "history": "history/"
   }
-}</code></pre>
-      </div>
-
-      <h2>
-        <span data-lang="en">Specification &amp; Resources</span>
-        <span data-lang="ja">仕様書・リソース</span>
-      </h2>
-      <div class="grid">
-        <a class="item" href="./schemas/v1/metatext.schema.json">
-          <strong>JSON Schema (v1)</strong>
-          <span data-lang="en">Draft-07 schema for all formats</span>
-          <span data-lang="ja">全形式対応 Draft-07 スキーマ本体</span>
-        </a>
-        <a class="item" href="./SPEC.md">
-          <strong>SPEC.md</strong>
-          <span data-lang="en">Full specification &amp; style cascade rules</span>
-          <span data-lang="ja">詳細仕様・スタイル優先順位ルール</span>
-        </a>
-        <a class="item" href="https://github.com/mahorobalab/metatext-spec">
-          <strong>GitHub: metatext-spec</strong>
-          <span data-lang="en">Issues, PRs, and legacy v0.1 schema</span>
-          <span data-lang="ja">仕様リポジトリ・旧 v0.1 スキーマ</span>
-        </a>
-        <a class="item" href="https://github.com/mahorobalab/metatext-editor">
-          <strong>MetaText Editor</strong>
-          <span data-lang="en">Reference implementation (Desktop / VS Code / Web)</span>
-          <span data-lang="ja">リファレンス実装（Desktop / VS Code / Web）</span>
-        </a>
-      </div>
-
-      <h2>
-        <span data-lang="en">Examples</span>
-        <span data-lang="ja">フォーマット別サンプル</span>
-      </h2>
-      <div class="grid">
-        <a class="item" href="./examples/spec_setting.csv.metatext.jsonc">
-          <strong>CSV (Headerless)</strong>
-          <span>spec_setting.csv.metatext.jsonc</span>
-        </a>
-        <a class="item" href="./examples/metrics.tsv.metatext.jsonc">
-          <strong>TSV + View Sort</strong>
-          <span>metrics.tsv.metatext.jsonc</span>
-        </a>
-        <a class="item" href="./examples/events.jsonl.metatext.jsonc">
-          <strong>JSONL Flattening</strong>
-          <span>events.jsonl.metatext.jsonc</span>
-        </a>
-        <a class="item" href="./examples/app.log.metatext.jsonc">
-          <strong>Log Parser + Markers</strong>
-          <span>app.log.metatext.jsonc</span>
-        </a>
-      </div>
-
-      <footer>
-        <span>MIT License · MahorobaLab</span>
-        <span>
-          <a href="./README.md">README (EN)</a> ·
-          <a href="./README_ja.md">README (JA)</a> ·
-          <a href="./schemas/v0.1/metatext.schema.json">Legacy v0.1</a>
-        </span>
-      </footer>
-    </main>
-
-    <script>
-      const setLang = (lang) => {
-        document.body.classList.toggle('ja', lang === 'ja');
-        document.documentElement.lang = lang;
-        document.getElementById('btn-en').classList.toggle('active', lang === 'en');
-        document.getElementById('btn-ja').classList.toggle('active', lang === 'ja');
+}`,
+          html: `{
+  <span class="syn-k">"$schema"</span>: <span class="syn-s">"https://mahorobalab.github.io/metatext-spec/schemas/v0.1/metatext-bundle.schema.json"</span>,
+  <span class="syn-k">"bundleVersion"</span>: <span class="syn-s">"0.1"</span>,
+  <span class="syn-k">"createdBy"</span>: <span class="syn-s">"MetaText Editor 1.0.0"</span>,
+  <span class="syn-k">"entry"</span>: {
+    <span class="syn-k">"data"</span>: <span class="syn-s">"data/orders.csv"</span>,
+    <span class="syn-k">"meta"</span>: <span class="syn-s">"data/orders.csv.metatext.jsonc"</span>,
+    <span class="syn-k">"history"</span>: <span class="syn-s">"history/"</span>
+  }
+}`,
+        },
+        cascade: {
+          raw: `# 5-Layer Style Cascade (lowest -> highest precedence)
+1. table    : global font, row height, zebra striping
+2. columns  : per-column alignment, width, numberFormat, wrap
+3. rules    : conditional row/cell formatting (equals, regex, empty, ...)
+4. ranges   : rectangular cell ranges (e.g. "4:2..7:3")
+5. rows/cells : explicit row or individual cell overrides (e.g. "8:app")`,
+          html: `<span class="syn-c"># 5-Layer Style Cascade (lowest → highest precedence)</span>
+<span class="syn-n">1.</span> <span class="syn-k">table</span>      : global font, row height, zebra striping
+<span class="syn-n">2.</span> <span class="syn-k">columns</span>    : per-column alignment, width, numberFormat, wrap
+<span class="syn-n">3.</span> <span class="syn-k">rules</span>      : conditional row/cell formatting (equals, regex, empty, ...)
+<span class="syn-n">4.</span> <span class="syn-k">ranges</span>     : rectangular cell ranges (e.g. <span class="syn-s">"4:2..7:3"</span>)
+<span class="syn-n">5.</span> <span class="syn-k">rows/cells</span> : explicit row or individual cell overrides (e.g. <span class="syn-s">"8:app"</span>)`,
+        },
       };
-      if ((navigator.language || '').toLowerCase().startsWith('ja')) {
-        setLang('ja');
+
+      let activeCodeTab = 'sidecar';
+      const codeBodyEl = document.getElementById('codeBody');
+      const codeTabBtns = document.querySelectorAll('[data-code-tab]');
+
+      function selectCodeTab(tab) {
+        activeCodeTab = tab;
+        codeBodyEl.innerHTML = snippets[tab].html;
+        codeTabBtns.forEach((b) =>
+          b.classList.toggle('active', b.getAttribute('data-code-tab') === tab),
+        );
       }
-      document.getElementById('btn-en').addEventListener('click', () => setLang('en'));
-      document.getElementById('btn-ja').addEventListener('click', () => setLang('ja'));
-      document.getElementById('copy-url').addEventListener('click', async (e) => {
-        const url = document.getElementById('schema-url').textContent;
-        await navigator.clipboard.writeText(url);
-        const btn = e.currentTarget;
-        const prev = btn.textContent;
-        btn.textContent = 'Copied!';
-        setTimeout(() => { btn.textContent = prev; }, 1400);
+
+      codeTabBtns.forEach((b) =>
+        b.addEventListener('click', () => selectCodeTab(b.getAttribute('data-code-tab'))),
+      );
+      selectCodeTab('sidecar');
+
+      // Copy buttons
+      document.querySelectorAll('[data-copy-target]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const target = document.getElementById(btn.getAttribute('data-copy-target'));
+          if (!target) return;
+          await navigator.clipboard.writeText(target.textContent.trim());
+          const prev = btn.textContent;
+          btn.textContent = currentLang === 'ja' ? 'コピー済' : 'Copied!';
+          setTimeout(() => {
+            btn.textContent = prev;
+          }, 1400);
+        });
       });
+
+      document.getElementById('copySnippet').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        await navigator.clipboard.writeText(snippets[activeCodeTab].raw);
+        const prev = btn.textContent;
+        btn.textContent = currentLang === 'ja' ? 'コピー済' : 'Copied!';
+        setTimeout(() => {
+          btn.textContent = prev;
+        }, 1400);
+      });
+
+      const i18n = {
+        en: {
+          toggle: '日本語',
+          navSchemas: 'Schemas',
+          navQuickstart: 'Quick Start',
+          navResources: 'Resources',
+          navExamples: 'Examples',
+          heroPill: 'Open Specification · MIT License · .metatext.jsonc + .metatext.zip',
+          heroTitle:
+            'Sidecar metadata for plain text.<br /><span class="hero-sub-line">Open &amp; JSON Schema validated.</span>',
+          heroDesc:
+            'Persist regex filter presets, color-coded row markers &amp; jump targets, column widths, parsing rules, and 5-layer styles in an adjacent <code class="inline-code">&lt;file&gt;.metatext.jsonc</code> file — or share everything in a self-contained <code class="inline-code">.metatext.zip</code> bundle without ever touching raw CSV, TSV, JSONL, or log data.',
+          ctaSpec: 'Read SPEC.md →',
+          copyUrl: 'Copy URL',
+          openJson: 'Open JSON',
+          copy: 'Copy',
+          qsTitle: 'Drop a sidecar file next to your data.',
+          qsSub:
+            'Adding <code class="inline-code">$schema</code> enables autocompletion, hover docs, and validation in VS Code and any JSON Schema-aware editor.',
+          resTitle: 'Schemas, normative docs, and reference app.',
+          res1Desc: 'Canonical JSON Schema for CSV, TSV, JSONL, and Log sidecars.',
+          res2Desc: 'Manifest schema for portable .metatext.zip archives.',
+          res3Desc: 'Full format specification, style cascade, and bundle layout.',
+          res4Desc: 'Reference implementation for Desktop, VS Code, and Web.',
+          exTitle: 'Format-specific sidecar samples.',
+          exSub:
+            'Real <code class="inline-code">.metatext.jsonc</code> files demonstrating layout, parsing, sorting, and markers across supported formats.',
+          ex1Title: 'CSV (Headerless)',
+          ex2Title: 'TSV + View Sort',
+          ex3Title: 'JSONL Flattening',
+          ex4Title: 'Log Parser + Markers',
+        },
+        ja: {
+          toggle: 'English',
+          navSchemas: 'スキーマ',
+          navQuickstart: 'クイックスタート',
+          navResources: '仕様・リソース',
+          navExamples: 'サンプル',
+          heroPill: 'オープン仕様 · MIT ライセンス · .metatext.jsonc + .metatext.zip',
+          heroTitle:
+            'プレーンテキストのための外付けメタデータ仕様<br /><span class="hero-sub-line">JSON Schema 検証に対応</span>',
+          heroDesc:
+            '正規表現対応フィルターや色分けマーカージャンプをはじめ、列幅・パース設定・5階層スタイルを、CSV / TSV / JSONL / ログなどの元データを一切汚さずに隣の <code class="inline-code">&lt;file&gt;.metatext.jsonc</code> に保存。さらに <code class="inline-code">.metatext.zip</code> バンドルで丸ごと共有できます。',
+          ctaSpec: 'SPEC.md を読む →',
+          copyUrl: 'URL をコピー',
+          openJson: 'JSON を開く',
+          copy: 'コピー',
+          qsTitle: 'データの隣にサイドカーファイルを置くだけ。',
+          qsSub:
+            '先頭に <code class="inline-code">$schema</code> を指定すると、VS Code などのエディタで入力補完・ホバー説明・バリデーションが有効になります。',
+          resTitle: '公式スキーマ・仕様書・リファレンス実装。',
+          res1Desc: 'CSV / TSV / JSONL / ログ全形式対応の Draft-07 スキーマ本体。',
+          res2Desc: 'ポータブル .metatext.zip アーカイブ用マニフェストスキーマ。',
+          res3Desc: '詳細フォーマット仕様・5階層スタイル優先順位・バンドル構造。',
+          res4Desc: 'Desktop / VS Code / Web 対応のリファレンス実装。',
+          exTitle: 'フォーマット別サイドカーサンプル。',
+          exSub:
+            '各形式での列レイアウト・パース設定・ソート・マーカー記述の実例 <code class="inline-code">.metatext.jsonc</code> ファイル。',
+          ex1Title: 'CSV（ヘッダーなし）',
+          ex2Title: 'TSV + ビューソート',
+          ex3Title: 'JSONL フラット展開',
+          ex4Title: 'ログパーサー + マーカー',
+        },
+      };
+
+      let currentLang =
+        navigator.language && navigator.language.toLowerCase().startsWith('ja') ? 'ja' : 'en';
+      const langToggleBtn = document.getElementById('langToggle');
+
+      function applyLang(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang;
+        const dict = i18n[lang];
+        langToggleBtn.textContent = dict.toggle;
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (key && dict[key]) {
+            el.innerHTML = dict[key];
+          }
+        });
+      }
+
+      langToggleBtn.addEventListener('click', () => {
+        applyLang(currentLang === 'ja' ? 'en' : 'ja');
+      });
+
+      const themeToggleBtn = document.getElementById('themeToggle');
+      const mediaDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+      function getInitialTheme() {
+        try {
+          const saved = localStorage.getItem('metatext-lp-theme');
+          if (saved === 'light' || saved === 'dark') return saved;
+        } catch {}
+        return mediaDark.matches ? 'dark' : 'light';
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        themeToggleBtn.textContent = theme === 'dark' ? '☀' : '☾';
+      }
+
+      let currentTheme = getInitialTheme();
+      applyTheme(currentTheme);
+
+      themeToggleBtn.addEventListener('click', () => {
+        currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        try {
+          localStorage.setItem('metatext-lp-theme', currentTheme);
+        } catch {}
+        applyTheme(currentTheme);
+      });
+
+      applyLang(currentLang);
     </script>
   </body>
 </html>
